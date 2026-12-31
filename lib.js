@@ -34,6 +34,11 @@ P.parseQR = t => {
     iva: P.num(((Number(o.N) || 0) - (Number(o.M) || 0)).toFixed(2)), total: P.num(o.O) };
 };
 
+// Nome de ficheiro legível e sem repetições: 2026-10-12_Restaurante_25,00.pdf
+P.nomeEnvio = (d, usados) => {
+  const n = (d.nome || 'Sem nome').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'Sem-nome', b = [d.data, n, d.total == null ? '' : (d.tipo === 'NC' ? '-' : '') + Math.abs(d.total).toFixed(2).replace('.', ',')].filter(Boolean).join('_');
+  let f = b + '.pdf', i = 2; while (usados.has(f.toLowerCase())) f = `${b}_${i++}.pdf`; usados.add(f.toLowerCase()); return f;
+};
 P.join = parts => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let i = 0; for (const p of parts) { out.set(p, i); i += p.length; }

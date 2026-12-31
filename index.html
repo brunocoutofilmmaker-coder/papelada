@@ -24,7 +24,7 @@
   <input id="busca" type="search" placeholder="Procurar" aria-label="Procurar faturas">
   <div id="list"></div>
   <section id="envio" class="k g"><h2>Enviar à contabilidade</h2><ul id="chk"></ul>
-   <button class="y" id="bpdf">Criar PDF do trimestre</button><button id="bcsv">Lista para Excel (CSV)</button><button id="bpasta" class="mac">Guardar os ficheiros numa pasta do Mac</button></section>
+   <button class="y" id="bpdf">Um só PDF, com índice</button><button class="y" id="bsep">Ficheiros separados</button><p class="s">Cria um .zip com um PDF por fatura e a lista para Excel.</p><button id="bcsv">Só a lista para Excel (CSV)</button><button id="bpasta" class="mac">Guardar os ficheiros numa pasta do Mac</button></section>
  </section>
 
  <section id="v-pess" class="v" hidden>
@@ -33,6 +33,7 @@
   <button class="y" id="padd">Adicionar à mão</button>
   <button id="pcam">Fotografar talão</button>
   <div id="plist"></div>
+  <section id="pexp" class="k g"><h2>Exportar</h2><label>Período<select id="pper"></select></label><button id="ppdf">Resumo em PDF</button><button id="pcsv">Lista para Excel (CSV)</button></section>
  </section>
 
  <section id="v-cam" class="v" hidden>
@@ -87,7 +88,7 @@
   <h2>Leitor de QR</h2><p class="s">Confirma se o leitor funciona neste aparelho.</p><button type="button" id="bteste">Testar o leitor</button><p id="tres" class="k" role="status" hidden></p>
   <h2>Cópias de segurança</h2><p class="s">As faturas e despesas só existem neste aparelho. Guarda uma cópia todos os meses.</p>
   <button type="button" id="bk-trab">Cópia das faturas</button><button type="button" id="bk-pess" class="tel">Cópia das despesas pessoais</button><button type="button" id="bk-in">Recuperar uma cópia</button>
-  <button type="button" class="cancel">Voltar</button><p class="s">Versão 5</p>
+  <button type="button" class="cancel">Voltar</button><p class="s">Versão 6</p>
  </form>
 
  <input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*,application/pdf" multiple hidden><input id="fzip" type="file" accept=".zip,.pdf,image/*,application/zip,application/pdf" multiple hidden>

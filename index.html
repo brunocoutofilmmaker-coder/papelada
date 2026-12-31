@@ -35,6 +35,12 @@
   <div id="plist"></div>
  </section>
 
+ <section id="v-cam" class="v" hidden>
+  <h2>Aponta para o código QR</h2><div id="vbox"><video id="vid" playsinline muted autoplay></video><i></i></div>
+  <p id="cmsg" class="k" role="status"></p>
+  <button class="y" id="cfoto">Fotografar sem ler o QR</button><button id="cluz" hidden>Ligar a luz</button><button class="cancel">Cancelar</button>
+ </section>
+
  <section id="v-ask" class="v" hidden>
   <h2>Como queres guardar?</h2><img id="pv" alt="Foto do talão"><p id="qr" class="k" role="status"></p>
   <button class="y" id="aspdf">Converter para PDF</button><button id="asjpg">Guardar só a foto</button>
@@ -78,9 +84,10 @@
   <label>Depois da foto<select id="c-formato"><option value="">Perguntar sempre</option><option value="pdf">Converter para PDF</option><option value="jpg">Guardar só a foto</option></select></label>
   <p id="cerr" class="k bad" role="alert" hidden></p>
   <button class="y">Guardar definições</button>
+  <h2>Leitor de QR</h2><p class="s">Confirma se o leitor funciona neste aparelho.</p><button type="button" id="bteste">Testar o leitor</button><p id="tres" class="k" role="status" hidden></p>
   <h2>Cópias de segurança</h2><p class="s">As faturas e despesas só existem neste aparelho. Guarda uma cópia todos os meses.</p>
   <button type="button" id="bk-trab">Cópia das faturas</button><button type="button" id="bk-pess" class="tel">Cópia das despesas pessoais</button><button type="button" id="bk-in">Recuperar uma cópia</button>
-  <button type="button" class="cancel">Voltar</button><p class="s">Versão 4</p>
+  <button type="button" class="cancel">Voltar</button><p class="s">Versão 5</p>
  </form>
 
  <input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*,application/pdf" multiple hidden><input id="fzip" type="file" accept=".zip,.pdf,image/*,application/zip,application/pdf" multiple hidden>

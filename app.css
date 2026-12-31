@@ -30,3 +30,4 @@ label{display:grid;gap:5px;font-size:15px;color:var(--g)}.chk{display:flex;gap:1
 body.pc .tel,body:not(.pc) .mac{display:none!important}body.pc main{padding-bottom:40px}
 @media(hover:hover){button:hover{border-color:var(--w)}button.y:hover{background:#dcdcda}}
 @media(min-width:800px){.pc .lados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}.pc .lados h2{margin-bottom:4px}}
+#v-cam{max-width:560px;margin:auto}#vbox{position:relative;border-radius:14px;overflow:hidden;background:var(--p);aspect-ratio:1}#vid{width:100%;height:100%;object-fit:cover;display:block}#vbox i{position:absolute;inset:14%;border:3px solid var(--o);border-radius:16px;pointer-events:none}

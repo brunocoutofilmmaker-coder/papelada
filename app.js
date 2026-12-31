@@ -81,7 +81,7 @@ async function gravarDoc() {
   guardarSempre(); tri = P.tri(n.data); await load(); say(`Guardada no ${P.triNome(tri)}.` + (n.talvez ? ' Pode ser repetida: vê se já a tinhas.' : '') + (!novo && tel && n.exportado ? ' Já a tinhas exportado: faz a mesma correção no Mac.' : '')); return true;
 }
 $('v-doc').onsubmit = e => { e.preventDefault(); run(async () => { if (await gravarDoc()) home(); })(); };
-$('doutra').onclick = () => { if (busy) return; const p = run(async () => { if (await gravarDoc()) home(); })(); $('fcam').click(); return p; };
+$('doutra').onclick = () => { if (busy) return; const p = run(async () => { if (await gravarDoc()) { home(); abrirCam(); } })(); return p; };
 $('dver').onclick = () => run(() => partilhar(fich(edit.d)))();
 $('ddel').onclick = run(async () => { if ($('ddel').textContent === 'Apagar') { $('ddel').textContent = 'Apagar de vez?'; return; } const x = edit.d.id; await tx(['docs'], o => { o.delete(x); }); await load(); home(); say('Fatura apagada.'); });
 $('dmuda').onclick = run(async () => { const d = edit.d; if (d.total == null) throw Error('Indica primeiro o total e guarda.'); const n = { id: d.id, data: d.data, valor: d.total, cat: { 'Refeições': 'Alimentação', 'Combustível': 'Transportes', 'Transportes e portagens': 'Transportes', 'Água, luz e renda': 'Casa' }[d.cat] || 'Outros', desc: d.nome, bytes: d.bytes, ext: d.ext, nif: d.nif, orig: { ...d, bytes: null } }; await tx(['docs', 'pess'], (a, b) => { a.delete(d.id); b.put(n); }); await load(); aba = 'pess'; mes = n.data.slice(0, 7); renderP(); home(); say('Passou para as despesas pessoais.' + (d.exportado ? ' Como já a tinhas exportado, apaga-a também no Mac.' : '')); });
@@ -161,21 +161,21 @@ async function lerTexto(c) {
   const k = corte(c, 2200), g = k.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, k.width, k.height), a = d.data, h = new Uint32Array(256);
   for (let i = 0; i < a.length; i += 4) { const v = a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11 | 0; a[i] = v; h[v]++; } let lo = 0, hi = 255, n = 0; const lim = a.length / 4 * .02; while (lo < 254 && (n += h[lo]) < lim) lo++; n = 0; while (hi > lo + 1 && (n += h[hi]) < lim) hi--;
   for (let i = 0; i < a.length; i += 4) a[i] = a[i + 1] = a[i + 2] = (a[i] - lo) * 255 / (hi - lo); g.putImageData(d, 0, 0);
-  const vai = ocr().then(w => w.recognize(k)).then(r => P.parseTexto(r.data.text, cfg.nif || '')), t = new Promise((_, no) => setTimeout(() => no(Error('tempo')), 60000)); return Promise.race([vai, t]).catch(() => null);
+  const vai = ocr().then(w => w.recognize(k, {}, { text: true, blocks: true })).then(r => { let m = null; for (const b of r.data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) (m ??= new Map).set(l.text.trim(), l.confidence); return P.parseTexto(r.data.text, cfg.nif || '', P.today(), m); }), t = new Promise((_, no) => setTimeout(() => no(Error('tempo')), 60000)); return Promise.race([vai, t]).catch(() => null);
 }
 const conhecida = nif => nif && docs.filter(d => d.nif === nif && d.nome).sort((a, b) => a.id < b.id ? 1 : -1)[0];
 function dados(q, ext, origem) { q ||= {}; const k = venda(q) ? null : conhecida(q.nif); return { id: id(), nome: k?.nome || q.nome || '', data: q.data || P.today(), total: q.total ?? null, iva: q.iva ?? null, nif: q.nif || '', nifCliente: q.nifCliente || '', tipo: q.tipo || 'FT', numero: q.numero || '', atcud: q.atcud || '', cat: venda(q) ? 'Outros' : k?.cat || 'Outros', nota: '', ext, origem, exportado: origem !== 'iphone' }; }
 const ficheiro = () => shot.pdf || (shot.ext === 'pdf' ? P.pdf(shot.jpg, shot.w, shot.h) : shot.jpg);
 const guardarSempre = () => { if (shot?.sempre) { shot.sempre = false; cfg.formato = shot.ext; put('cfg', { ...cfg, id: 'main' }).catch(() => { }); } persistir(); };
 async function jpeg(c) { const p = corte(c, 1900), b = await new Promise(r => p.toBlob(r, 'image/jpeg', .82)); if (!b) throw Error('Não consegui preparar a foto.'); return { jpg: new Uint8Array(await b.arrayBuffer()), w: p.width, h: p.height, blob: b }; }
-async function foto(f) {
+async function foto(f, lido) {
   say('');
   if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) { const pdf = new Uint8Array(await f.arrayBuffer()); let q = null; const pg = await paginas(pdf), t1 = pg[0]; for (const c of pg) { q = await lerQR(c); if (q && !q.semRede) break; q = null; } if (!q && t1) { say('A ler o texto do PDF…'); const x = await lerTexto(t1); if (x?.algo) q = x; say(''); } shot = { pdf, ext: 'pdf', qr: q }; return seguinte(); }
-  const c = await imagem(f), j = await jpeg(c); if (shot?.url) URL.revokeObjectURL(shot.url); const s = shot = { ...j, url: URL.createObjectURL(j.blob), qr: null };
+  const c = await imagem(f), j = await jpeg(c); if (shot?.url) URL.revokeObjectURL(shot.url); const s = shot = { ...j, url: URL.createObjectURL(j.blob), qr: lido || null };
   $('pv').src = s.url; $('sempre').checked = false; $('qr').className = 'k'; $('qr').textContent = 'À procura do código QR…'; for (const b of ['aspdf', 'asjpg', 'sempre']) $(b).closest('label,button').hidden = !!cfg.formato; show('ask');
   const diz = (t, ok) => { if (s === shot) { $('qr').className = 'k ' + (ok == null ? '' : ok ? 'ok' : 'bad'); $('qr').textContent = t; } };
   s.espera = (async () => {
-    const r = await lerQR(c); if (s !== shot) return;
+    const r = lido || await lerQR(c); if (s !== shot) return;
     if (r && !r.semRede) { s.qr = r; const sn = semNif(r) && aba === 'trab'; diz(`Código QR lido: ${eur(r.total)}, ${pt(r.data)}.` + (sn ? ' Não tem o teu NIF: pede para corrigirem antes de saíres.' : ''), !sn); if (!venda(r) && !conhecida(r.nif)) s.nomeP = lerTexto(c).then(x => x?.nome || ''); return; }
     diz('Não encontrei o código QR. A ler o texto do talão… Da primeira vez pode demorar um minuto.'); const x = await lerTexto(c); if (s !== shot) return;
     if (x?.mesa) return diz('Isto parece ser a consulta de mesa, que não é a fatura. Pede a fatura antes de saíres.', false);
@@ -187,10 +187,36 @@ async function foto(f) {
 function seguinte() { const d = dados(shot.qr, shot.ext, 'iphone'); if (shot.qr?.anulado) d.anulado = true; if (aba === 'pess') { const { data, nif, ext, nome, total } = d, u = pess.find(x => nif && x.nif === nif); formPes({ id: d.id, data, valor: total, cat: u?.cat || 'Alimentação', desc: u?.desc || nome, nif, ext, comFoto: true, ...(shot.qr && { orig: { ...d, anulado: undefined } }) }, true); } else formDoc(d, true); }
 const escolher = ext => async () => { const s = shot; if (s.ocup) return; s.ocup = true; $('aspdf').disabled = $('asjpg').disabled = true; try { await s.espera; } catch { } s.ocup = false; $('aspdf').disabled = $('asjpg').disabled = false; if (s !== shot || $('v-ask').hidden) return; s.ext = ext; s.sempre = $('sempre').checked; seguinte(); };
 $('aspdf').onclick = escolher('pdf'); $('asjpg').onclick = escolher('jpg');
-$('cam').onclick = $('pcam').onclick = $('again').onclick = () => $('fcam').click(); $('gal').onclick = () => $('fgal').click();
-$('fcam').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const vai = () => busy ? setTimeout(vai, 100) : run(foto)(f); vai(); };
+$('cam').onclick = $('pcam').onclick = () => abrirCam(); $('again').onclick = () => { qrLido = shot?.qr && !shot.qr.texto ? shot.qr : null; $('fcam').click(); }; $('gal').onclick = () => $('fgal').click();
+$('fcam').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const q = qrLido; qrLido = null; fecharCam(); const vai = () => busy ? setTimeout(vai, 100) : run(foto)(f, q); vai(); };
 $('fgal').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length === 1) run(foto)(f[0]); else if (f.length) run(lote)(f, 'iphone'); };
-document.querySelectorAll('.cancel').forEach(b => b.onclick = home);
+document.querySelectorAll('.cancel').forEach(b => b.onclick = () => { fecharCam(); qrLido = null; home(); });
+
+/* Código QR em direto pela câmara */
+let qrLido = null, cam = null;
+function fecharCam() { if (!cam) return; cam.fim = true; cam.st?.getTracks().forEach(t => t.stop()); $('vid').srcObject = null; cam = null; }
+async function abrirCam() {
+  fecharCam(); say(''); qrLido = null; const c = cam = { fim: false }, diz = (t, k = '') => { $('cmsg').textContent = t; $('cmsg').className = 'k ' + k; };
+  $('vbox').hidden = false; $('cluz').hidden = true; $('cfoto').textContent = 'Fotografar sem ler o QR'; diz('A abrir a câmara…'); show('cam');
+  try { if (!navigator.mediaDevices?.getUserMedia) throw Error(); const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } }); if (c.fim) return st.getTracks().forEach(t => t.stop()); c.st = st; $('vid').srcObject = st; await $('vid').play(); }
+  catch (e) { if (c.fim) return; $('vbox').hidden = true; return diz(e.name === 'NotAllowedError' ? 'A app não tem acesso à câmara. Podes fotografar na mesma, ou autorizar a câmara quando o iPhone voltar a perguntar.' : 'Não consegui abrir a câmara em direto. Fotografa o talão normalmente.', 'bad'); }
+  const tr = c.st.getVideoTracks()[0]; try { const k = tr.getCapabilities?.() || {}; if (k.zoom?.max >= 2) await tr.applyConstraints({ advanced: [{ zoom: 2 }] }); if (k.torch) { $('cluz').hidden = false; let on = false; $('cluz').textContent = 'Ligar a luz'; $('cluz').onclick = () => { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => { }); $('cluz').textContent = on ? 'Desligar a luz' : 'Ligar a luz'; }; } } catch { }
+  diz('Põe o QR dentro do quadrado, a um palmo de distância. Lê sozinho.'); const v = $('vid'), t0 = Date.now(); let z = null, q = null, i = 0;
+  try { z = await zxing(); } catch { try { q = await jsqr(); } catch { if (!c.fim) diz('O leitor de QR não carregou. Vê a ligação à internet ou fotografa sem o QR.', 'bad'); return; } }
+  while (!c.fim) {
+    await new Promise(r => setTimeout(r, 120)); if (c.fim || !v.videoWidth) continue; const W = v.videoWidth, H = v.videoHeight, l = Math.min(W, H) * (i++ % 3 ? .8 : 1), k = canvas(Math.min(l, 1100), Math.min(l, 1100)); k.getContext('2d', { willReadFrequently: true }).drawImage(v, (W - l) / 2, (H - l) / 2, l, l, 0, 0, k.width, k.height); const d = px(k); let ts = [];
+    try { ts = z ? (await z.readBarcodes(d, { formats: ['QRCode'], tryHarder: true, maxNumberOfSymbols: 2 })).map(x => x.text) : [q(d.data, d.width, d.height)?.data]; } catch (e) { if (!q) { try { z = null; q = await jsqr(); } catch { diz('O leitor de QR falhou. Fotografa sem o QR.', 'bad'); return; } } }
+    if (c.fim) return; const r = ts.map(P.parseQR).find(Boolean);
+    if (r) { qrLido = r; fecharCam(); const sn = aba === 'trab' && semNif(r); $('vbox').hidden = true; $('cluz').hidden = true; diz(`Código QR lido: ${eur(r.total)}, ${pt(r.data)}.` + (sn ? ' Não tem o teu NIF: pede para corrigirem antes de saíres.' : ' Agora fotografa o talão inteiro.'), sn ? 'bad' : 'ok'); $('cfoto').textContent = 'Fotografar o talão inteiro'; return; }
+    if (ts.some(Boolean)) diz('Este QR não é o da fatura. Procura o que está junto ao ATCUD.'); else if (Date.now() - t0 > 12000) diz('Ainda não consegui ler. Estica o talão, afasta um pouco e evita sombras, ou fotografa sem o QR.');
+  }
+}
+$('cfoto').onclick = () => $('fcam').click();
+$('bteste').onclick = run(async () => {
+  const t = $('tres'); t.hidden = false; t.textContent = 'A testar…'; const i = new Image; i.src = 'teste-qr.png'; await i.decode(); const c = canvas(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, 0, 0); const d = px(c), o = [];
+  for (const [n, f] of [['Leitor principal', async () => (await (await zxing()).readBarcodes(d, { formats: ['QRCode'], tryHarder: true }))[0]?.text], ['Leitor de reserva', async () => (await jsqr())(d.data, d.width, d.height)?.data]]) { try { o.push(`${n}: ${P.parseQR(await f())?.total === 12.3 ? 'funciona' : 'abriu, mas não leu'}`); } catch (e) { o.push(`${n}: falhou (${String(e?.message || e).slice(0, 90)})`); } }
+  o.push(`Câmara em direto: ${navigator.mediaDevices?.getUserMedia ? 'disponível' : 'não disponível'}`); t.textContent = o.join('. ') + '.';
+});
 
 /* Vários ficheiros de uma vez */
 async function lote(fs, origem) {
@@ -267,6 +293,6 @@ $('v-cfg').onsubmit = e => { e.preventDefault(); run(async () => { const nif = $
 
 $('inst').hidden = !(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy && ['v-trab', 'v-pess'].some(v => !$(v).hidden)) load().catch(() => { }); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) { fecharCam(); $('vbox').hidden = true; $('cmsg').textContent = 'A câmara parou. Cancela e abre outra vez, ou fotografa sem o QR.'; } } else if (!busy && ['v-trab', 'v-pess'].some(v => !$(v).hidden)) load().catch(() => { }); });
 load().then(() => { home(); if (!cfg.nif) say('Indica o teu NIF para a app avisar quando uma fatura não o tem.', 0, 'Indicar NIF', () => $('bcfg').click()); }).catch(() => say('Não consegui abrir os dados neste browser. Não uses uma janela privada.', 1));
 zxing().catch(() => { });

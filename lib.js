@@ -129,7 +129,7 @@ P.emFalta = (ds, tri, hoje) => {
 };
 
 // Texto lido da foto (sem QR): devolve só o que reconhece, para a pessoa confirmar
-P.parseTexto = (txt, meu = '', hoje = P.today()) => {
+P.parseTexto = (txt, meu = '', hoje = P.today(), conf = null) => {
   const ls = String(txt || '').split('\n').map(l => l.trim()).filter(Boolean), low = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), all = low(ls.join('\n'));
   const o = { texto: true, nif: '', nifCliente: '', data: '', total: null, iva: null, nome: '', tipo: 'FT', numero: '', atcud: '' };
   o.mesa = /consulta de mesa|nao serve de fatura|nao serve como fatura|documento de conferencia/.test(all);
@@ -152,7 +152,11 @@ P.parseTexto = (txt, meu = '', hoje = P.today()) => {
   });
   if (cand.length) { const f = cand.filter(c => c.f); o.total = Math.max(...(f.length ? f : cand).map(c => c.x)); }
   if (o.iva != null && (o.total == null || o.iva > o.total * .2)) o.iva = null;
-  o.nome = (ls.slice(0, 6).find(l => (l.match(/\p{L}/gu) || []).length >= 4 && (l.match(/[\p{L}\d ]/gu) || []).length / l.length > .8 && !/fatura|factura|original|nif|contrib|rua |avenida|av\.|telef|tel[:.]|www|http|capital|bem.?vindo|obrigad|consulta/.test(low(l))) || '').slice(0, 60);
+  // Nome da loja: só com sinais claros. Um nome errado dá mais trabalho do que um campo vazio.
+  const cand2 = ls.slice(0, 10).filter(l => { const t = low(l), w = l.match(/\p{L}{3,}/gu) || []; return w.length && w.join('').length >= 5 && (l.match(/[\p{L}\d &.,'\-]/gu) || []).length / l.length > .92 && !/fatura|factura|original|duplicado|nif|contrib|\brua\b|avenida|\bav\.|largo|praca|estrada|telef|\btel\b|www|http|@|capital|bem.?vindo|obrigad|consulta|cliente|data|hora|mesa|\d{4}-\d{3}/.test(t); });
+  const emp = l => /\b(lda|l\.da|unipessoal|s\.? ?a\.?|sa|limitada)\b\.?|restaurante|cafe|pastelaria|farmacia|supermercad|hipermercad|padaria|tasca|cervejaria|talho|hotel|posto/.test(low(l));
+  const seg = l => conf ? (conf.get(l) ?? 0) : 0, bom = cand2.find(l => emp(l) && (!conf || seg(l) >= 60)) || (conf && cand2.find(l => seg(l) >= 85));
+  o.nome = (bom || '').replace(/^[^\p{L}\d]+|[^\p{L}\d.]+$/gu, '').slice(0, 60);
   o.algo = !!(o.data || o.nif) || o.total != null; return o;
 };
 if (typeof module !== 'undefined') module.exports = P;

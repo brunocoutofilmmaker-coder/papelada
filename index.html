@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Papelada</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/jsqr@1.4.0/; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://cdn.jsdelivr.net/npm/jsqr@1.4.0/; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1f3fae">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Papelada">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--blue:#1f3fae;--bg:#e3e9fb;--ink:#131a33;--soft:#525c7d;--line:#c9d2ee;--sun:#ffc933}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif}
+h1,h2,p{margin:0}h1{font-size:28px}h2{font-size:21px}[hidden]{display:none!important}
+header{background:var(--blue);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px;display:flex;gap:12px;align-items:center}header img{width:42px;border-radius:10px}header small{margin-left:auto;opacity:.85}
+main{max-width:760px;margin:auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:13px}
+button{font:inherit;font-weight:700;min-height:50px;padding:12px 18px;border:0;border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+button.y{background:var(--sun)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,select{font:inherit;width:100%;min-height:46px;padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+label{display:grid;gap:4px;font-size:15px;font-weight:700}
+.k{background:#fff;border-radius:12px;padding:14px 16px}.s{color:var(--soft);font-size:15px}.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-top:1px dashed var(--line)}.r:first-of-type{border:0}.r b{overflow-wrap:anywhere}
+.r button{min-height:44px;padding:6px 10px;color:#a3300f;background:none;font-size:15px}.act{display:flex;gap:8px;justify-content:flex-end;grid-column:1/-1}
+.ok{background:#dcf5e6}.bad{background:#ffe9e0;color:#8a280c}#pv{width:100%;max-height:44vh;object-fit:contain;background:#b9c5ea;border-radius:12px}
+#drop{border:3px dashed var(--blue);border-radius:14px;padding:26px;text-align:center;color:var(--blue);background:transparent;width:100%}#drop.on{background:#fff}
+</style></head><body>
+<header><img src="icon-192.png" alt=""><h1>Papelada</h1><small>teste 1</small></header>
+<main>
+ <p id="inst" class="k bad" hidden>Antes de guardares faturas, toca em Partilhar e escolhe "Adicionar ao ecrã principal". Abre depois a app pelo ícone.</p>
+ <p id="msg" class="k" role="status" hidden></p>
+ <section id="home" style="display:grid;gap:13px">
+  <button class="y" id="cam">Fotografar fatura</button>
+  <button id="gal">Escolher foto</button>
+  <button id="exp">Exportar para o Mac</button>
+  <button id="drop">Importar ficheiro do iPhone<br><span class="s">No Mac, também o podes arrastar para aqui</span></button>
+  <div id="list"></div>
+ </section>
+ <section id="ask" style="display:grid;gap:13px" hidden>
+  <h2>Como queres guardar?</h2><img id="pv" alt="Foto da fatura"><p id="qr" class="k" role="status"></p>
+  <button class="y" id="aspdf">Converter para PDF</button><button id="asjpg">Guardar só a foto</button><button id="again">Repetir a foto</button><button class="cancel">Cancelar</button>
+ </section>
+ <form id="form" style="display:grid;gap:13px" hidden novalidate>
+  <h2>Está certo?</h2>
+  <label>Fornecedor<input id="nome" autocomplete="off"></label>
+  <div class="f"><label>Data<input id="data" type="date"></label><label>Total (€)<input id="total" inputmode="decimal"></label></div>
+  <div class="f"><label>IVA (€)<input id="iva" inputmode="decimal"></label><label>NIF do fornecedor<input id="nif" inputmode="numeric"></label></div>
+  <p id="err" class="k bad" role="alert" hidden></p>
+  <button class="y">Guardar</button><button type="button" class="cancel">Cancelar</button>
+ </form>
+ <input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*" hidden><input id="fzip" type="file" accept=".zip,application/zip" hidden>
+</main>
+<script src="lib.js"></script><script src="app.js"></script>
+</body></html>

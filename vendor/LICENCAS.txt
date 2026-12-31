@@ -197,3 +197,5 @@ SOFTWARE.
       of your accepting any such warranty or additional liability.
 
    END OF TERMS AND CONDITIONS
+
+Inter: Copyright The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1

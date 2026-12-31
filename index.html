@@ -4,11 +4,11 @@
 <title>Papelada</title>
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob: https://cdn.jsdelivr.net/npm/; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#1f3fae">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Papelada">
+<meta name="theme-color" content="#080808">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Papelada">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css"></head><body>
-<header><img src="icon-192.png" alt=""><h1>Papelada</h1><button id="bcfg" class="ghost">Definições</button></header>
+<header><div><img src="logo.svg" alt="Bruno Couto Filmmaker"><h1>Papelada</h1></div><button id="bcfg" class="ghost">Definições</button></header>
 <main>
  <p id="inst" class="k bad" hidden>Antes de guardares faturas, toca em Partilhar e escolhe "Adicionar ao ecrã principal". Abre depois a app pelo ícone.</p>
  <div id="msg" class="k" role="status" hidden></div>
@@ -80,7 +80,7 @@
   <button class="y">Guardar definições</button>
   <h2>Cópias de segurança</h2><p class="s">As faturas e despesas só existem neste aparelho. Guarda uma cópia todos os meses.</p>
   <button type="button" id="bk-trab">Cópia das faturas</button><button type="button" id="bk-pess" class="tel">Cópia das despesas pessoais</button><button type="button" id="bk-in">Recuperar uma cópia</button>
-  <button type="button" class="cancel">Voltar</button><p class="s">Versão 2</p>
+  <button type="button" class="cancel">Voltar</button><p class="s">Versão 3</p>
  </form>
 
  <input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*,application/pdf" multiple hidden><input id="fzip" type="file" accept=".zip,.pdf,image/*,application/zip,application/pdf" multiple hidden>

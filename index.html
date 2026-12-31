@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#080808">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Papelada">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="app.css"></head><body>
+<link rel="stylesheet" href="app.css?v=7"></head><body>
 <header><div><img src="logo.svg" alt="Bruno Couto Filmmaker"><h1><img src="papelada.svg" alt="">Papelada</h1></div><button id="bcfg" class="ghost">Definições</button></header>
 <main>
  <p id="inst" class="k bad" hidden>Antes de guardares faturas, toca em Partilhar e escolhe "Adicionar ao ecrã principal". Abre depois a app pelo ícone.</p>
@@ -88,11 +88,11 @@
   <h2>Leitor de QR</h2><p class="s">Confirma se o leitor funciona neste aparelho.</p><button type="button" id="bteste">Testar o leitor</button><p id="tres" class="k" role="status" hidden></p>
   <h2>Cópias de segurança</h2><p class="s">As faturas e despesas só existem neste aparelho. Guarda uma cópia todos os meses.</p>
   <button type="button" id="bk-trab">Cópia das faturas</button><button type="button" id="bk-pess" class="tel">Cópia das despesas pessoais</button><button type="button" id="bk-in">Recuperar uma cópia</button>
-  <button type="button" class="cancel">Voltar</button><p class="s">Versão 6</p>
+  <button type="button" class="cancel">Voltar</button><button type="button" id="batual">Procurar atualização</button><p class="s">Versão 7</p>
  </form>
 
  <input id="fcam" type="file" accept="image/*" capture="environment" hidden><input id="fgal" type="file" accept="image/*,application/pdf" multiple hidden><input id="fzip" type="file" accept=".zip,.pdf,image/*,application/zip,application/pdf" multiple hidden>
 </main>
 <nav id="abas" class="tel"><button data-aba="trab">Trabalho</button><button data-aba="pess">Pessoal</button></nav>
-<script src="lib.js"></script><script src="app.js"></script>
+<script src="lib.js?v=7"></script><script src="app.js?v=7"></script>
 </body></html>

@@ -311,8 +311,16 @@ $('bpasta').onclick = run(async () => { let h; try { h = await showDirectoryPick
 $('bcfg').onclick = () => { say(''); $('c-nif').value = cfg.nif || ''; $('c-nome').value = cfg.nome || ''; $('c-formato').value = cfg.formato || ''; $('cerr').hidden = true; show('cfg'); };
 $('v-cfg').onsubmit = e => { e.preventDefault(); run(async () => { const nif = $('c-nif').value.replace(/\D/g, ''); if (nif && !P.nifOk(nif)) { $('cerr').textContent = 'Este NIF não é válido. Confirma os 9 dígitos.'; $('cerr').hidden = false; return; } cfg = { ...cfg, id: 'main', nif, nome: $('c-nome').value.trim(), formato: $('c-formato').value }; await put('cfg', cfg); await load(); home(); say('Definições guardadas.'); })(); };
 
+/* Atualizações: o iPhone pode manter a app antiga aberta durante dias */
+const VERSAO = 7;
+async function ultima() { const r = await fetch(`versao.json?t=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw Error(); return (await r.json()).v; }
+async function atualizar() { try { await (await navigator.serviceWorker?.getRegistration())?.update(); for (const k of await caches.keys()) if (/^papelada-\d+$/.test(k)) await caches.delete(k); } catch { } location.replace(`./?a=${Date.now()}`); }
+let avisada = 0;
+async function verVersao() { try { const v = await ultima(); if (v > VERSAO && v !== avisada && !busy && ['v-trab', 'v-pess'].some(x => !$(x).hidden)) { avisada = v; say(`Há uma versão nova da Papelada (${v}). As tuas faturas mantêm-se.`, 0, 'Atualizar', atualizar); } } catch { } }
+$('batual').onclick = run(async () => { let v; try { v = await ultima(); } catch { throw Error('Não consegui verificar. Vê a ligação à internet.'); } if (v > VERSAO) await atualizar(); else say(`Já tens a versão mais recente (${VERSAO}).`); });
+
 $('inst').hidden = !(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) { fecharCam(); $('vbox').hidden = true; $('cmsg').textContent = 'A câmara parou. Cancela e abre outra vez, ou fotografa sem o QR.'; } } else if (!busy && ['v-trab', 'v-pess'].some(v => !$(v).hidden)) load().catch(() => { }); });
-load().then(() => { home(); if (!cfg.nif) say('Indica o teu NIF para a app avisar quando uma fatura não o tem.', 0, 'Indicar NIF', () => $('bcfg').click()); }).catch(() => say('Não consegui abrir os dados neste browser. Não uses uma janela privada.', 1));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) { fecharCam(); $('vbox').hidden = true; $('cmsg').textContent = 'A câmara parou. Cancela e abre outra vez, ou fotografa sem o QR.'; } } else if (!busy && ['v-trab', 'v-pess'].some(v => !$(v).hidden)) { load().catch(() => { }); verVersao(); } });
+load().then(() => { home(); setTimeout(verVersao, 2500); if (!cfg.nif) say('Indica o teu NIF para a app avisar quando uma fatura não o tem.', 0, 'Indicar NIF', () => $('bcfg').click()); }).catch(() => say('Não consegui abrir os dados neste browser. Não uses uma janela privada.', 1));
 zxing().catch(() => { });

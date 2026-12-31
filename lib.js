@@ -102,4 +102,57 @@ P.repetida = (d, all) => {
   }
   return all.some(x => x.data === d.data && x.total === d.total && !(x.atcud && d.atcud) && ((d.nif && x.nif === d.nif) || (d.nome || '').toLowerCase() === (x.nome || '').toLowerCase())) ? 'talvez' : '';
 };
+P.nifOk = s => { if (!/^\d{9}$/.test(s || '')) return false; let t = 0; for (let i = 0; i < 8; i++) t += s[i] * (9 - i); const r = 11 - t % 11; return +s[8] === (r > 9 ? 0 : r); };
+P.TIPOS = { FT: 'Fatura', FR: 'Fatura-recibo', FS: 'Fatura simplificada', NC: 'Nota de crédito', ND: 'Nota de débito', RC: 'Recibo', RG: 'Recibo', GT: 'Guia de transporte', PF: 'Fatura pró-forma', EX: 'Extrato bancário', OU: 'Outro documento' };
+P.CATS = ['Combustível', 'Refeições', 'Transportes e portagens', 'Alojamento', 'Comunicações', 'Software e subscrições', 'Material de escritório', 'Água, luz e renda', 'Mercadorias', 'Serviços externos', 'Equipamento', 'Viatura', 'Seguros, bancos e taxas', 'Outros'];
+P.PCATS = ['Alimentação', 'Casa', 'Farmácia', 'Transportes', 'Lazer', 'Outros'];
+// Recibos, guias e pró-formas não somam; notas de crédito descontam
+const SEM = new Set(['RC', 'RG', 'GT', 'GR', 'PF', 'OR', 'EX', 'CM', 'CC']);
+P.soma = (d, k) => SEM.has(d.tipo) ? 0 : (d.tipo === 'NC' ? -1 : 1) * Math.abs(d[k] || 0);
+P.mes = (ym, n) => { const i = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`; };
+// Despesas repetidas que já deviam ter entrado até hoje
+P.repetir = (r, hoje) => {
+  const out = []; let u = r.ultimo;
+  for (let m = P.mes(u, 1), i = 0; m <= hoje.slice(0, 7) && i < 120; m = P.mes(m, 1), i++) {
+    const fim = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), data = `${m}-${String(Math.min(r.dia, fim)).padStart(2, '0')}`;
+    if (data > hoje) break;
+    out.push({ id: `${r.id}m${m.replace('-', '')}`, data, valor: r.valor, cat: r.cat, desc: r.desc, rec: r.id }); u = m;
+  }
+  return { novas: out, ultimo: u };
+};
+// Fornecedores habituais sem fatura num mês já terminado do trimestre
+P.emFalta = (ds, tri, hoje) => {
+  const q = +tri.slice(-1), ms = [2, 1, 0].map(i => `${tri.slice(0, 4)}-${String(q * 3 - i).padStart(2, '0')}`).filter(m => m < hoje.slice(0, 7)), by = {}, out = [];
+  for (const d of ds) if (d.nif && !SEM.has(d.tipo)) (by[d.nif] ??= { n: d.nome, m: new Set }).m.add(d.data.slice(0, 7));
+  for (const k in by) for (const m of ms) if (!by[k].m.has(m) && [1, 2, 3].filter(i => by[k].m.has(P.mes(m, -i))).length >= 2) out.push({ nome: by[k].n || k, mes: m });
+  return out;
+};
+
+// Texto lido da foto (sem QR): devolve só o que reconhece, para a pessoa confirmar
+P.parseTexto = (txt, meu = '', hoje = P.today()) => {
+  const ls = String(txt || '').split('\n').map(l => l.trim()).filter(Boolean), low = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), all = low(ls.join('\n'));
+  const o = { texto: true, nif: '', nifCliente: '', data: '', total: null, iva: null, nome: '', tipo: 'FT', numero: '', atcud: '' };
+  o.mesa = /consulta de mesa|nao serve de fatura|nao serve como fatura|documento de conferencia/.test(all);
+  if (/nota de credito/.test(all)) o.tipo = 'NC'; else if (/fatura simplificada|fact?ura simplif/.test(all)) o.tipo = 'FS'; else if (/fatura[ \-\/]*recibo/.test(all)) o.tipo = 'FR';
+  const p = n => String(n).padStart(2, '0'), min = `${+hoje.slice(0, 4) - 3}-01-01`;
+  for (const m of all.matchAll(/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b|\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})\b/g)) {
+    const d = m[1] ? `${m[1]}-${p(m[2])}-${p(m[3])}` : `${m[6].length === 2 ? '20' + m[6] : m[6]}-${p(m[5])}-${p(m[4])}`;
+    if (P.okDate(d) && d <= hoje && d >= min) { o.data = d; break; }
+  }
+  const nifs = [];
+  for (const l of ls) { const t = low(l), com = /nif|nipc|contrib|n\.? ?i\.? ?f/.test(t); if (!com && /tel|tlm|fax|movel/.test(t)) continue; for (const m of l.matchAll(/(?<!\d)(\d{3})[ .]?(\d{3})[ .]?(\d{3})(?!\d)/g)) { const n = m[1] + m[2] + m[3]; if (P.nifOk(n) && !nifs.some(x => x.n === n)) nifs.push({ n, com }); } }
+  if (nifs.some(x => x.n === meu)) o.nifCliente = meu; else if (nifs.some(x => x.n === '999999990')) o.nifCliente = '999999990';
+  const em = nifs.filter(x => x.n !== '999999990' && x.n !== meu); o.nif = (em.find(x => x.com) || em[0])?.n || '';
+  const din = l => [...l.matchAll(/(?<![\d,.])(\d{1,3}(?:[ .]\d{3})+|\d{1,6})\s?[,.]\s?(\d{2})(?![\d%])/g)].filter(m => !/^\s*%/.test(l.slice(m.index + m[0].length))).map(m => Number(m[1].replace(/[ .]/g, '') + '.' + m[2]));
+  const cand = [];
+  ls.forEach((l, i) => {
+    const t = low(l).replace(/0/g, 'o'), v = din(l); if (/total/.test(t) && /iva|imposto/.test(t) && !/c\/ ?iva|com iva|iva incl/.test(t)) { if (v.length && o.iva == null) o.iva = v.at(-1); return; }
+    if (!/t[o]ta[l1i]|a pagar/.test(t) || /sub ?-?total|iliquido|descont|poupan|artigos|liquido/.test(t)) return;
+    const x = v.length ? v.at(-1) : din(ls[i + 1] || '')[0]; if (x != null) cand.push({ x, f: /pagar|pago|eur|€|document/.test(low(l)) ? 1 : 0 });
+  });
+  if (cand.length) { const f = cand.filter(c => c.f); o.total = Math.max(...(f.length ? f : cand).map(c => c.x)); }
+  if (o.iva != null && (o.total == null || o.iva > o.total * .2)) o.iva = null;
+  o.nome = (ls.slice(0, 6).find(l => (l.match(/\p{L}/gu) || []).length >= 4 && (l.match(/[\p{L}\d ]/gu) || []).length / l.length > .8 && !/fatura|factura|original|nif|contrib|rua |avenida|av\.|telef|tel[:.]|www|http|capital|bem.?vindo|obrigad|consulta/.test(low(l))) || '').slice(0, 60);
+  o.algo = !!(o.data || o.nif) || o.total != null; return o;
+};
 if (typeof module !== 'undefined') module.exports = P;
